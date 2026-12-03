@@ -1,14 +1,65 @@
 # 文件出处 · File Provenance
 
-DSH 常驻插件。侧边栏多一个图标，点开是一页「文件出处」：
+DSH 常驻插件。侧边栏增加「文件出处」功能：
 
-- **范围选择**：「当前会话」（默认，正在看的那个会话写入 / 交付的文件）、**「所有会话」**（全部会话的文件归属），或直接挑某一个会话。
-- **搜索**：支持按**文件名**搜索，同时匹配完整路径、用途文案和会话标题；命中的文件名会高亮。
-- **筛选与分组**：全部文件 / 仅工作区内 / 仅未归属；按文件或按会话聚合。
-- **未归属文件**：磁盘上存在但没有会话记录的文件（命令行重定向、脚本产物等），点「扫描工作区」实时列出来。
+- **主要功能**: 显示工作区的文件分别是出自哪一会话，是什么功能，防止大肥鱼乱写文件找不到出处
+- **搜索**：支持按**文件名**搜索，同时显示路径、用途文案（上下文）和会话标题。
+- **筛选**：可按：会话，文件是否有归属  进行筛选
+- **未归属文件**：磁盘上存在但没有会话记录的文件（命令行重定向、脚本产物等）。
 - 展开任意文件可看到是哪个会话、什么时候、因为哪句请求写下的，点会话名直接跳回该会话。
 
 数据来自会话日志本身（`tool/call` + `tool/result`），所以历史会话一次性回溯、以后的新文件实时进入索引。
+
+## 安装
+
+环境要求：DeepSeek Harness `>= 0.2.1-rc.1`、Node.js `>= 22.19.0`（见 `package.json` 的 `engines`）。插件没有第三方依赖，也不需要构建。
+
+### 方式一：npm（推荐）
+
+```powershell
+dsh plugin --profile desktop add dsh-file-provenance
+```
+
+把 `desktop` 换成你实际使用的 profile 名。也可以在 DSH 的「设置 → 插件」里安装，或者让 agent 用 `plugin_manager` 以 `dsh-file-provenance` 为目标安装。
+
+装完重启 DSH（或刷新页面）后：侧边栏会出现「文件出处」图标，agent 侧会多出 `file_provenance` 工具。
+
+### 方式二：GitHub 源码
+
+```powershell
+dsh plugin --profile desktop add github:Yoomu-nia/dsh-file-provenance
+```
+
+### 方式三：本地开发
+
+```powershell
+git clone https://github.com/Yoomu-nia/dsh-file-provenance.git
+dsh plugin --profile desktop add .\dsh-file-provenance
+```
+
+改源码后重启 DSH 生效；客户端（`client.js`）改动还需要刷新页面。
+
+### 确认装好了
+
+```powershell
+dsh --profile desktop --dump-config | Select-String file-provenance
+```
+
+能查到 `file-provenance` 那一行，说明已进入组合。宿主接口可用（端口以 DSH 实际监听的为准，见界面上的地址）：
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:<端口>/api/dsh-file-provenance/status
+```
+
+首次打开面板时会在后台回溯历史会话（面板顶部有进度条），完成后即可搜索全部记录。
+
+### 卸载
+
+```powershell
+dsh plugin --profile desktop remove dsh-file-provenance
+```
+
+只想临时停用，就在「插件」设置里关闭「文件出处」这一行，数据文件会保留。
 
 ## 目录结构
 
@@ -22,7 +73,7 @@ DSH 常驻插件。侧边栏多一个图标，点开是一页「文件出处」�
   lib/scan.js           # 工作区目录扫描（深度 / 数量上限）
   lib/service.js        # 索引维护、聚合、查询
   lib/routes.js         # 回环限定的只读 JSON 路由
-  client.js             # 双栏面板 + 侧边栏图标
+  client.js             # 面板 + 侧边栏图标
   locale/{zh,en}.json   # 插件标题 / 描述
   icon.svg              # 图标
   test/extract.test.mjs # 单测
@@ -70,12 +121,6 @@ DSH 常驻插件。侧边栏多一个图标，点开是一页「文件出处」�
 ## 许可证
 
 MIT，见 `LICENSE`。
-
-## 验证记录（2026-11-30）
-
-- 索引回溯：20 个会话、349 个文件、944 条记录，与旧的 `文件出处索引.md` 抽查一致。
-- 路由：`/index`、`/status`、`/unmatched`、`/refresh` 均返回 200；`/unmatched` 扫描 2307 个条目，列出 18 个无归属文件。
-- 实时链路：插件重启后新提交的 `edit` 在数秒内进入索引。
 
 ## 停用 / 卸载
 
