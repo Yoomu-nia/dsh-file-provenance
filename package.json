@@ -1,6 +1,6 @@
 {
   "name": "dsh-file-provenance",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Show which Session created each workspace file and why: a persistent file-to-session index with per-request purposes, live updates, and a workspace scan for files no Session record mentions.",
   "license": "MIT",
