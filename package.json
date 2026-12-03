@@ -1,0 +1,53 @@
+{
+  "name": "dsh-file-provenance",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Show which Session created each workspace file and why: a persistent file-to-session index with per-request purposes, live updates, and a workspace scan for files no Session record mentions.",
+  "license": "MIT",
+  "author": "Yoomu-nia (https://github.com/Yoomu-nia)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yoomu-nia/dsh-file-provenance.git"
+  },
+  "homepage": "https://github.com/Yoomu-nia/dsh-file-provenance#readme",
+  "bugs": "https://github.com/Yoomu-nia/dsh-file-provenance/issues",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "file-provenance",
+    "workspace-files",
+    "session-index",
+    "audit"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "lib/*.js",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.2.1-rc.1 <0.3.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    },
+    "manifestVersion": 1
+  }
+}

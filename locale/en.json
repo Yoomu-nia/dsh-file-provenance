@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "File Provenance",
+    "description": "Show which Session created each workspace file, what it is for, and keep indexing every new file."
+  }
+}

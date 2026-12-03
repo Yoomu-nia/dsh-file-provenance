@@ -1,0 +1,4 @@
+# File Provenance bundle row: the Host index plus the Web panel.
+- insert:
+    - id: file-provenance
+      name: 'dsh-file-provenance'
