@@ -171,13 +171,23 @@ window.__ModuleLoader__.load({
 .fp-group-title { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 10px 6px 6px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); }
 .fp-group-title button { border: 0; background: transparent; color: var(--dsw-alias-brand-primary); font: inherit; font-size: 12px; cursor: pointer; padding: 0; text-transform: none; letter-spacing: 0; }
 .fp-group-title button:hover { text-decoration: underline; }
-.fp-row { display: flex; flex-direction: column; gap: 4px; padding: 9px 10px; border-radius: 8px; border: 1px solid transparent; }
+.fp-row { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; }
 .fp-row:hover { background: var(--dsw-alias-bg-layer-1); border-color: var(--dsw-alias-border-l1); }
-.fp-row-head { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.fp-name { font-weight: 600; font-size: 15.5px; white-space: nowrap; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+.fp-row-head { display: flex; align-items: center; gap: 12px; min-width: 0; width: 100%; }
+.fp-head-btn { flex: 1 1 40%; min-width: 0; display: block; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fp-head-btn.static { cursor: default; }
+.fp-file-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fp-name-line { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.fp-name { font-weight: 600; font-size: 15.5px; white-space: nowrap; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
 .fp-name mark { background: transparent; color: var(--dsw-alias-brand-primary); font-weight: 700; }
-.fp-path { color: var(--dsw-alias-label-secondary); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
-.fp-badges { display: flex; gap: 4px; margin-left: auto; flex: none; align-items: center; }
+.fp-path { color: var(--dsw-alias-label-secondary); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; }
+.fp-badges { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.fp-note-cell { flex: 1 1 34%; min-width: 0; font-size: 13.5px; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-note-cell.empty { color: var(--dsw-alias-label-secondary); }
+.fp-row-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.fp-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.fp-icon-btn:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.fp-icon-btn.active { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-border-l1); }
 .fp-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 1; border: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .fp-badge.write { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
 .fp-badge.edit { color: var(--dsw-alias-state-warn-primary); border-color: var(--dsw-alias-state-warn-primary); }
@@ -190,15 +200,11 @@ window.__ModuleLoader__.load({
 .fp-session:hover { text-decoration: underline; }
 .fp-purpose { width: 100%; font-size: 13px; color: var(--dsw-alias-label-secondary); line-height: 1.55; word-break: break-word; }
 .fp-purpose b { color: var(--dsw-alias-label-primary); font-weight: 600; }
-.fp-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: 100%; padding: 6px 8px; border-radius: 8px; background: var(--dsw-alias-bg-layer-1); border: 1px dashed var(--dsw-alias-border-l1); font-size: 13px; color: var(--dsw-alias-label-secondary); line-height: 1.5; }
-.fp-note b { color: var(--dsw-alias-label-primary); font-weight: 600; }
-.fp-note-text { flex: 1 1 200px; min-width: 0; word-break: break-word; color: var(--dsw-alias-label-primary); }
-.fp-note-btn { border: 0; background: transparent; color: var(--dsw-alias-brand-primary); font: inherit; font-size: 12.5px; cursor: pointer; padding: 0 2px; white-space: nowrap; }
-.fp-note-btn:hover { text-decoration: underline; }
-.fp-note-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
-.fp-note-input { flex: 1 1 260px; min-width: 160px; height: 34px; }
+.fp-note-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 34%; min-width: 0; }
+.fp-note-input { flex: 1 1 200px; min-width: 140px; height: 34px; }
 .fp-note-actions { display: flex; gap: 6px; }
 .fp-note-error { width: 100%; font-size: 12.5px; color: var(--dsw-alias-state-error-primary); }
+@media (max-width: 760px) { .fp-row-head { flex-wrap: wrap; } .fp-note-cell, .fp-note-edit { flex-basis: 100%; } }
 .fp-time { font-size: 12.5px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .fp-empty { padding: 44px 18px; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 14px; line-height: 1.8; }
 .fp-error { margin: 10px 20px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); font-size: 13.5px; line-height: 1.5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -435,26 +441,47 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * One manual-note line: read mode shows the note plus an edit control,
-     * edit mode shows an input with save/cancel. Saving empty removes it.
-     * @param {object} props - `{ row, t, note }`.
-     * @returns {object|null}
+     * Pencil glyph for the row's note action.
+     * @param {object} props - `{ size }`.
+     * @returns {object}
      */
-    function NoteLine(props) {
+    function PencilIcon(props) {
+      const size = typeof props?.size === 'number' ? props.size : 17
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        'aria-hidden': true,
+        focusable: false,
+        style: { display: 'block' },
+      },
+        h('path', {
+          d: 'M4 20h4.2L19.4 8.8a2.1 2.1 0 0 0 0-3l-1.2-1.2a2.1 2.1 0 0 0-3 0L4 15.8V20Z',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.6,
+          strokeLinejoin: 'round',
+        }),
+        h('path', { d: 'M13.6 6.2 17.8 10.4', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }),
+      )
+    }
+
+    /**
+     * The note cell of one row: read mode shows the note text, edit mode shows
+     * the inline editor. An empty save removes the note.
+     * @param {object} props - `{ row, t, note }`.
+     * @returns {object}
+     */
+    function NoteCell(props) {
       const { row, t, note } = props
-      if (note === undefined) return null
-      if (note.editing !== true) {
-        const has = row.annotatedPurpose !== '' && row.annotatedPurpose !== undefined
-        return h('div', { className: 'fp-note' },
-          h('b', null, `${t('purpose.annotation')}：`),
-          h('span', { className: 'fp-note-text' },
-            has ? row.annotatedPurpose : h('span', { className: 'fp-hint' }, t('annotate.none'))),
-          h('button', { type: 'button', className: 'fp-note-btn', onClick: note.start },
-            has ? t('annotate.edit') : t('annotate.add')),
-        )
+      const has = typeof row.annotatedPurpose === 'string' && row.annotatedPurpose !== ''
+      if (note === undefined || note.editing !== true) {
+        return h('div', {
+          className: `fp-note-cell${has ? '' : ' empty'}`,
+          title: has ? row.annotatedPurpose : t('annotate.none'),
+        }, has ? row.annotatedPurpose : t('annotate.none'))
       }
-      return h('div', { className: 'fp-note' },
-        h('b', null, `${t('purpose.annotation')}：`),
+      return h(React.Fragment, null,
         h('div', { className: 'fp-note-edit' },
           h('input', {
             className: 'fp-input fp-note-input',
@@ -519,21 +546,50 @@ window.__ModuleLoader__.load({
       if (row.annotatedPurpose !== '' && row.annotatedPurpose !== undefined) {
         badges.push(h(Badge, { key: 'ann', kind: 'sub', text: t('file.annotated') }))
       }
-      return h('div', { className: 'fp-row' },
-        h('button', { type: 'button', className: 'fp-row-head', onClick: toggle, 'aria-expanded': open ? 'true' : 'false' },
+      const hasNote = typeof row.annotatedPurpose === 'string' && row.annotatedPurpose !== ''
+      const editing = note !== undefined && note.editing === true
+      const expandable = entries.length > 0
+      const summary = h('span', { className: 'fp-file-main' },
+        h('span', { className: 'fp-name-line' },
           h(NameText, { name: parts.name, query }),
-          h('span', { className: 'fp-path', title: row.display }, parts.dir),
-          h('span', { className: 'fp-badges' }, badges),
+          badges.length > 0 ? h('span', { className: 'fp-badges' }, badges) : null,
         ),
-        open ? h('div', { className: 'fp-entries' },
-          h(NoteLine, { row, t, note }),
-          entries.map((entry) => h(SessionEntry, {
+        h('span', { className: 'fp-path', title: row.display }, parts.dir),
+      )
+      const head = h('div', { className: 'fp-row-head' },
+        expandable
+          ? h('button', {
+            type: 'button',
+            className: 'fp-head-btn',
+            onClick: toggle,
+            'aria-expanded': open ? 'true' : 'false',
+          }, summary)
+          : h('div', { className: 'fp-head-btn static' }, summary),
+        h(NoteCell, { row, t, note }),
+        note === undefined
+          ? null
+          : h('div', { className: 'fp-row-actions' },
+            h('button', {
+              type: 'button',
+              className: `fp-icon-btn${editing ? ' active' : ''}`,
+              title: hasNote ? t('annotate.edit') : t('annotate.add'),
+              'aria-label': hasNote ? t('annotate.edit') : t('annotate.add'),
+              onClick: (event) => {
+                event.stopPropagation()
+                if (editing) note.cancel()
+                else note.start()
+              },
+            }, h(PencilIcon, null))),
+      )
+      return h('div', { className: 'fp-row' }, head,
+        open && expandable
+          ? h('div', { className: 'fp-entries' }, entries.map((entry) => h(SessionEntry, {
             key: `${entry.id}:${entry.at}:${entry.action}`,
             entry,
             t,
             openSession,
-          })),
-        ) : null,
+          })))
+          : null,
       )
     }
 
