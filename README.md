@@ -6,6 +6,7 @@ DSH 常驻插件。侧边栏增加「文件出处」功能：
 - **搜索**：支持按**文件名**搜索，同时显示路径、用途文案（上下文）和会话标题。
 - **筛选**：可按：会话，文件是否有归属  进行筛选
 - **未归属文件**：磁盘上存在但没有会话记录的文件（命令行重定向、脚本产物等）。
+- **手动备注**：展开任意文件（含未归属文件）可以写一句备注，留空保存即删除；备注优先级最高，重建索引也不会丢。
 - 展开任意文件可看到是哪个会话、什么时候、因为哪句请求写下的，点会话名直接跳回该会话。
 
 数据来自会话日志本身（`tool/call` + `tool/result`），所以历史会话一次性回溯、以后的新文件实时进入索引。
@@ -53,7 +54,7 @@ Invoke-RestMethod http://127.0.0.1:<端口>/api/dsh-file-provenance/status
 
 首次打开面板时会在后台回溯历史会话（面板顶部有进度条），完成后即可搜索全部记录。
 
-### 卸载
+## 卸载
 
 ```powershell
 dsh plugin --profile desktop remove dsh-file-provenance
@@ -96,6 +97,7 @@ dsh plugin --profile desktop remove dsh-file-provenance
 | GET | `/api/dsh-file-provenance/status` | 后台扫描进度 |
 | GET | `/api/dsh-file-provenance/unmatched?root=&maxDepth=&limit=` | 未归属文件 |
 | POST | `/api/dsh-file-provenance/refresh` `{mode:'sweep'|'rebuild'}` | 触发扫描 |
+| POST | `/api/dsh-file-provenance/annotate` `{path, purpose}` | 写一句人工备注；`purpose` 为空表示删除 |
 
 ## Agent 工具 `file_provenance`
 
@@ -109,7 +111,7 @@ dsh plugin --profile desktop remove dsh-file-provenance
 - 实时：`session/event` 监听把新提交的写入立刻记入索引（无需重启）。刚重启插件时，本会话若还没有新的用户发言，新记录会沿用该会话上一条请求作为用途。
 - 只识别这些写文件动作：`write`、`edit`、`present`、以及 `bridge_life_artifact`（见 `lib/extract.js` 的 `DEFAULT_EXTRA_PATH_ARGS`，可扩展）。用 shell 脚本或其它工具生成的文件不会自动归属，会出现在「未归属文件」里。
 - 扫描忽略 `node_modules`、`.git`、`.pnpm`、`dist`、`.dsh-plugins` 等目录；深度默认 4、条目上限 4000。
-- 「人工标注」优先级最高，可用 agent 工具 `file_provenance` 的 `annotate` 动作写入。
+- 「人工标注」优先级最高，可用 agent 工具 `file_provenance` 的 `annotate` 动作写入，也可以在面板里展开文件后直接写；留空保存等于删除，重建索引不会清掉备注。
 
 ## 隐私与安全
 
@@ -121,7 +123,3 @@ dsh plugin --profile desktop remove dsh-file-provenance
 ## 许可证
 
 MIT，见 `LICENSE`。
-
-## 停用 / 卸载
-
-在「插件」设置里关闭 `文件出处` 一行即可停用；数据文件保留。要彻底清理，删除 `.dsh/file-provenance/` 与插件目录。

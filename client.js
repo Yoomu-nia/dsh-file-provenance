@@ -80,6 +80,14 @@ window.__ModuleLoader__.load({
         'purpose.request': '触发请求',
         'purpose.annotation': '人工标注',
         'sessionCount': '{n} 个文件',
+        'annotate.add': '添加备注',
+        'annotate.edit': '编辑',
+        'annotate.none': '（暂无备注）',
+        'annotate.placeholder': '这个文件是干什么用的？',
+        'annotate.save': '保存',
+        'annotate.cancel': '取消',
+        'annotate.hint': '留空保存 = 删除备注',
+        'annotate.failed': '保存失败：{error}',
       },
       en: {
         'panel.title': 'File Provenance',
@@ -132,6 +140,14 @@ window.__ModuleLoader__.load({
         'purpose.request': 'triggering request',
         'purpose.annotation': 'annotation',
         'sessionCount': '{n} files',
+        'annotate.add': 'Add note',
+        'annotate.edit': 'Edit',
+        'annotate.none': '(no note yet)',
+        'annotate.placeholder': 'What is this file for?',
+        'annotate.save': 'Save',
+        'annotate.cancel': 'Cancel',
+        'annotate.hint': 'Save empty to remove the note',
+        'annotate.failed': 'Save failed: {error}',
       },
     }
 
@@ -174,6 +190,15 @@ window.__ModuleLoader__.load({
 .fp-session:hover { text-decoration: underline; }
 .fp-purpose { width: 100%; font-size: 13px; color: var(--dsw-alias-label-secondary); line-height: 1.55; word-break: break-word; }
 .fp-purpose b { color: var(--dsw-alias-label-primary); font-weight: 600; }
+.fp-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: 100%; padding: 6px 8px; border-radius: 8px; background: var(--dsw-alias-bg-layer-1); border: 1px dashed var(--dsw-alias-border-l1); font-size: 13px; color: var(--dsw-alias-label-secondary); line-height: 1.5; }
+.fp-note b { color: var(--dsw-alias-label-primary); font-weight: 600; }
+.fp-note-text { flex: 1 1 200px; min-width: 0; word-break: break-word; color: var(--dsw-alias-label-primary); }
+.fp-note-btn { border: 0; background: transparent; color: var(--dsw-alias-brand-primary); font: inherit; font-size: 12.5px; cursor: pointer; padding: 0 2px; white-space: nowrap; }
+.fp-note-btn:hover { text-decoration: underline; }
+.fp-note-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+.fp-note-input { flex: 1 1 260px; min-width: 160px; height: 34px; }
+.fp-note-actions { display: flex; gap: 6px; }
+.fp-note-error { width: 100%; font-size: 12.5px; color: var(--dsw-alias-state-error-primary); }
 .fp-time { font-size: 12.5px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .fp-empty { padding: 44px 18px; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 14px; line-height: 1.8; }
 .fp-error { margin: 10px 20px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); font-size: 13.5px; line-height: 1.5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -410,36 +435,90 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * One manual-note line: read mode shows the note plus an edit control,
+     * edit mode shows an input with save/cancel. Saving empty removes it.
+     * @param {object} props - `{ row, t, note }`.
+     * @returns {object|null}
+     */
+    function NoteLine(props) {
+      const { row, t, note } = props
+      if (note === undefined) return null
+      if (note.editing !== true) {
+        const has = row.annotatedPurpose !== '' && row.annotatedPurpose !== undefined
+        return h('div', { className: 'fp-note' },
+          h('b', null, `${t('purpose.annotation')}：`),
+          h('span', { className: 'fp-note-text' },
+            has ? row.annotatedPurpose : h('span', { className: 'fp-hint' }, t('annotate.none'))),
+          h('button', { type: 'button', className: 'fp-note-btn', onClick: note.start },
+            has ? t('annotate.edit') : t('annotate.add')),
+        )
+      }
+      return h('div', { className: 'fp-note' },
+        h('b', null, `${t('purpose.annotation')}：`),
+        h('div', { className: 'fp-note-edit' },
+          h('input', {
+            className: 'fp-input fp-note-input',
+            type: 'text',
+            value: note.draft,
+            placeholder: t('annotate.placeholder'),
+            maxLength: 200,
+            autoFocus: true,
+            onChange: (event) => note.change(event.target.value),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                note.save()
+              } else if (event.key === 'Escape') {
+                event.preventDefault()
+                note.cancel()
+              }
+            },
+          }),
+          h('div', { className: 'fp-note-actions' },
+            h('button', {
+              type: 'button',
+              className: 'fp-btn',
+              disabled: note.busy === true,
+              onClick: note.save,
+            }, t('annotate.save')),
+            h('button', { type: 'button', className: 'fp-btn', onClick: note.cancel }, t('annotate.cancel')),
+          ),
+          h('span', { className: 'fp-hint' }, t('annotate.hint')),
+          note.error !== '' && note.error !== undefined
+            ? h('div', { className: 'fp-note-error' }, t('annotate.failed', { error: note.error }))
+            : null,
+        ),
+      )
+    }
+
+    /**
      * One file row.
      * @param {object} props - row data plus handlers.
      * @returns {object}
      */
     function FileRow(props) {
-      const { row, t, open, toggle, openSession, query, focusSession } = props
+      const { row, t, open, toggle, openSession, query, focusSession, note } = props
       const parts = splitPath(row.display)
       const badges = []
+      let entries = []
       if (row.unmatched === true) {
         badges.push(h(Badge, { key: 'none', kind: 'unmatched', text: t('file.unmatched') }))
         const size = formatSize(row.size)
         if (size !== '') badges.push(h(Badge, { key: 'size', kind: 'sub', text: size }))
-        return h('div', { className: 'fp-row' },
-          h('div', { className: 'fp-row-head' },
-            h(NameText, { name: parts.name, query }),
-            h('span', { className: 'fp-path', title: row.display }, parts.dir),
-            h('span', { className: 'fp-badges' }, badges),
-          ),
-        )
+      } else {
+        const focused = focusSession === undefined
+          ? row.sessions
+          : row.sessions.filter((entry) => entry.id === focusSession)
+        entries = focused.length > 0 ? focused : row.sessions
+        const actions = new Set(entries.map((entry) => entry.action))
+        for (const action of ['write', 'edit', 'present', 'other']) {
+          if (actions.has(action)) badges.push(h(Badge, { key: action, kind: action, text: t(`action.${action}`) }))
+        }
+        if (row.sessionCount > 1) badges.push(h(Badge, { key: 'multi', kind: 'sub', text: t('file.multiSession', { n: row.sessionCount }) }))
       }
-      const focused = focusSession === undefined
-        ? row.sessions
-        : row.sessions.filter((entry) => entry.id === focusSession)
-      const entries = focused.length > 0 ? focused : row.sessions
-      const actions = new Set(entries.map((entry) => entry.action))
-      for (const action of ['write', 'edit', 'present', 'other']) {
-        if (actions.has(action)) badges.push(h(Badge, { key: action, kind: action, text: t(`action.${action}`) }))
+      if (row.annotatedPurpose !== '' && row.annotatedPurpose !== undefined) {
+        badges.push(h(Badge, { key: 'ann', kind: 'sub', text: t('file.annotated') }))
       }
-      if (row.sessionCount > 1) badges.push(h(Badge, { key: 'multi', kind: 'sub', text: t('file.multiSession', { n: row.sessionCount }) }))
-      if (row.annotatedPurpose !== '') badges.push(h(Badge, { key: 'ann', kind: 'sub', text: t('file.annotated') }))
       return h('div', { className: 'fp-row' },
         h('button', { type: 'button', className: 'fp-row-head', onClick: toggle, 'aria-expanded': open ? 'true' : 'false' },
           h(NameText, { name: parts.name, query }),
@@ -447,12 +526,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'fp-badges' }, badges),
         ),
         open ? h('div', { className: 'fp-entries' },
-          row.annotatedPurpose === ''
-            ? null
-            : h('div', { className: 'fp-purpose' },
-              h('b', null, `${t('purpose.annotation')}：`),
-              row.annotatedPurpose,
-            ),
+          h(NoteLine, { row, t, note }),
           entries.map((entry) => h(SessionEntry, {
             key: `${entry.id}:${entry.at}:${entry.action}`,
             entry,
@@ -482,6 +556,7 @@ window.__ModuleLoader__.load({
       const [expanded, setExpanded] = React.useState({})
       const [visible, setVisible] = React.useState(PAGE_SIZE)
       const [token, setToken] = React.useState(0)
+      const [noteEdit, setNoteEdit] = React.useState({ path: '', draft: '', busy: false, error: '' })
 
       const remembered = React.useRef(readRemembered())
       React.useEffect(() => {
@@ -604,6 +679,62 @@ window.__ModuleLoader__.load({
         setExpanded((previous) => ({ ...previous, [key]: previous[key] !== true }))
       }, [])
 
+      /**
+       * Open the note editor for one row, pre-filled with its current note.
+       * @param {object} row - the row being annotated.
+       */
+      const startNote = React.useCallback((row) => {
+        setNoteEdit({ path: row.display, draft: row.annotatedPurpose ?? '', busy: false, error: '' })
+      }, [])
+
+      /**
+       * Reflect one keystroke of the note draft.
+       * @param {string} value - current input value.
+       */
+      const changeNote = React.useCallback((value) => {
+        setNoteEdit((previous) => ({ ...previous, draft: value, error: '' }))
+      }, [])
+
+      /** Close the note editor without saving. */
+      const cancelNote = React.useCallback(() => {
+        setNoteEdit({ path: '', draft: '', busy: false, error: '' })
+      }, [])
+
+      /** Persist the note; an empty draft removes it. */
+      const saveNote = React.useCallback(async () => {
+        const path = noteEdit.path
+        if (path === '') return
+        setNoteEdit((previous) => ({ ...previous, busy: true, error: '' }))
+        try {
+          await getJson(`${API}/annotate`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ path, purpose: noteEdit.draft }),
+          })
+          setNoteEdit({ path: '', draft: '', busy: false, error: '' })
+          setToken((value) => value + 1)
+          if (unmatched.state === 'ready') void loadUnmatched()
+        } catch (error) {
+          setNoteEdit((previous) => ({ ...previous, busy: false, error: messageOf(error) }))
+        }
+      }, [noteEdit.path, noteEdit.draft, unmatched.state, loadUnmatched])
+
+      /**
+       * The note editor face for one row.
+       * @param {object} row - target row.
+       * @returns {object}
+       */
+      const noteOf = (row) => ({
+        editing: noteEdit.path === row.display,
+        draft: noteEdit.draft,
+        busy: noteEdit.busy,
+        error: noteEdit.path === row.display ? noteEdit.error : '',
+        start: () => startNote(row),
+        change: changeNote,
+        save: saveNote,
+        cancel: cancelNote,
+      })
+
       const queryLower = query.trim().toLowerCase()
       const rows = index.payload?.files ?? []
       const unmatchedRows = unmatched.payload?.files ?? []
@@ -635,7 +766,7 @@ window.__ModuleLoader__.load({
           display: row.path,
           size: row.size,
           insideCwd: true,
-          annotatedPurpose: '',
+          annotatedPurpose: row.annotatedPurpose ?? '',
           sessionCount: 0,
           sessions: [],
           unmatched: true,
@@ -774,10 +905,11 @@ window.__ModuleLoader__.load({
               key: `u:${row.path}`,
               row,
               t,
-              open: false,
-              toggle: () => {},
+              open: expanded[`u:${row.path}`] === true,
+              toggle: () => toggleRow(`u:${row.path}`),
               openSession,
               query: queryLower,
+              note: noteOf(row),
             })),
             matchedUnmatched.length > shownUnmatched.length
               ? h('div', { className: 'fp-foot' }, h('button', {
@@ -807,6 +939,7 @@ window.__ModuleLoader__.load({
               openSession,
               query: queryLower,
               focusSession: group.id,
+              note: noteOf(row),
             })),
           )))
       } else {
@@ -826,6 +959,7 @@ window.__ModuleLoader__.load({
               toggle: () => toggleRow(`r:${row.display}`),
               openSession,
               query: queryLower,
+              note: noteOf(row),
             })),
             matched.length > shown.length
               ? h('div', { className: 'fp-foot' },
