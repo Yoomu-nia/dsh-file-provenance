@@ -14,7 +14,6 @@ DSH 常驻插件。侧边栏增加「文件出处」功能：
 ## 安装
 
 环境要求：DeepSeek Harness `>= 0.2.1-rc.1`、Node.js `>= 22.19.0`（见 `package.json` 的 `engines`）。插件没有第三方依赖，也不需要构建。
-
 ### 方式一：npm（推荐）
 
 ```powershell
@@ -119,6 +118,10 @@ dsh plugin --profile desktop remove dsh-file-provenance
 - 它读取本机会话日志（与 DSH 自己渲染对话用的是同一份数据），因此能看到你在所有会话里写过的文件路径和请求原文——这是功能本身，不是副作用。
 - 面板读数据走一个 HTTP 路由，仅接受回环地址（127.0.0.1 / ::1）的请求；没有额外的请求鉴权，本机其它进程可以读到这份清单。若你的机器上跑着不可信的本地程序，请注意这一点。
 - 索引里没有文件内容，只有路径、动作、时间、用途文本（用途最多 200 字）。
+
+## 开发与交接
+
+开发流程、本地安装方式、单测、发版步骤、已知技术债与故障排查，见 [HANDOVER.md](https://github.com/Yoomu-nia/dsh-file-provenance/blob/main/HANDOVER.md)。
 
 ## 许可证
 
