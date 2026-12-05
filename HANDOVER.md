@@ -7,19 +7,19 @@
 | 项 | 值 |
 |---|---|
 | 项目 | DSH 插件：把工作区文件映射到"是哪个会话、为了哪句话写的"，侧边栏面板 + agent 工具 |
-| 当前版本 | `1.0.2`（npm 上的 latest 也是 1.0.2） |
+| 当前版本 | `1.0.3`（1.0.3 起路由接入宿主准入检查，见 §9-1） |
 | 许可证 | MIT |
 | 作者 | Yoomu-nia（npm 账号 `yoomu`） |
 | 源码 | https://github.com/Yoomu-nia/dsh-file-provenance （本地：`D:\DSHworkregion\.dsh-plugins\file-provenance`） |
 | npm | https://www.npmjs.com/package/dsh-file-provenance |
-| 市场收录 | 已合并进 awesome-dsh-plugin（PR #21093），条目 `data/plugins/Yoomu-nia__dsh-file-provenance.yml`；条目描述里带一条"本地 HTTP 路由未接入宿主准入检查"的安全提示（原因见 §9） |
-| 运行要求 | DSH `>=0.2.1-rc.1`、Node `>=22.19`，**零第三方依赖**、无构建步骤 |
+| 市场收录 | 已合并进 awesome-dsh-plugin（PR #21093），条目 `data/plugins/Yoomu-nia__dsh-file-provenance.yml`；条目描述里那条"HTTP 路由没有访问检查"的提示，在 1.0.3 发版后可提 PR 删除（见 §9-1） |
+| 运行要求 | DSH `>=0.2.1-rc.3`、Node `>=22.19`，**零第三方依赖**、无构建步骤 |
 
 四个入口：
 
 - 面板：侧边栏「文件出处」
 - agent 工具：`file_provenance`（`list` / `annotate` / `refresh` / `rebuild`）
-- Host 路由：`/api/dsh-file-provenance/*`（仅回环）
+- Host 路由：`/api/dsh-file-provenance/*`（先过宿主 `connection.requestRejection`，见 §6-13）
 - 索引数据：`%DSH_HOME%\file-provenance\index.v1.json`
 
 ## 1. 项目定位
@@ -42,11 +42,11 @@
 ## 3. 目录结构与职责
 
 ```
-index.js          105 行  Host 入口：inject 声明、注册路由/工具、挂 session/event 监听
+index.js          121 行  Host 入口：inject 声明、注册路由/工具、挂 session/event 监听
 lib/service.js    488 行  索引维护核心：回溯 sweep、实时 onEvent、聚合 payload、annotate
 lib/store.js      340 行  持久化：加载/清洗、防抖原子写、按会话增删记录、标注增删、裁剪
 lib/extract.js    326 行  纯函数：会话事件 → 文件记录（配对、路径归一、用途推断）
-lib/routes.js     201 行  5 条 JSON 路由 + 回环守卫
+lib/routes.js     264 行  5 条 JSON 路由 + 准入守卫（宿主闸门优先，回环兜底）
 lib/scan.js        98 行  工作区遍历（找未归属文件）
 client.js        1044 行  浏览器半：面板（列表/搜索/筛选/分组/备注编辑/铅笔图标）
 locale/zh.json     6 行  插件在"插件设置"里的标题与描述
@@ -55,6 +55,7 @@ cordis.patch.yml   4 行  bundle 行：插入 id=file-provenance
 icon.svg          11 行  插件图标
 test/extract.test.mjs  205 行  15 条单测（事件提取）
 test/store.test.mjs     39 行   2 条单测（备注增删/清洗）
+test/routes.test.mjs   124 行   7 条单测（准入守卫：放行/401/403/异常/不缓存）
 ```
 
 ## 4. 架构与数据流
@@ -126,9 +127,10 @@ session/event ──► service.onEvent ──► tracker.apply ──► store.
 7. **store 写入**：防抖 3 秒 + 临时文件 rename（原子），超过 2 万条按时间裁剪最旧，坏 JSON 备份成 `.bad-<ts>`。
 8. **扫盘上限**：深度 4、返回 4000 条、访问 4 万条封顶；忽略 `node_modules`、`.git`、`.pnpm`、`.dsh-plugins` 等。
 9. **扫描节流**：距上次全扫 <1 小时则跳过；创建于 24 小时内的会话每次启动都重扫；`rebuild` 忽略节流。
-10. **路由只接受回环地址**（127.0.0.1 / ::1），这一点在 §9 是待改进项。
+10. **路由的准入只写在一处**：`lib/routes.js#allowed`。先问宿主 `connection.requestRejection(request)`（Host/Origin 栅栏 + 浏览器登录 cookie），它回 401/403 就照做；只有宿主没有这个服务（旧版本/单测）才退回回环判定。
 11. **面板样式只用 `--dsw-alias-*` 主题 token**，类名前缀 `fp-`，样式写在组件内 `<style>`，不引入任何 Harness 客户端包。
 12. 文案在 `client.js` 的 `DICT` 里（zh/en 两份，键必须对齐），语言取 `ctx.locale.getLocale().active`。
+13. **`connection` 必须每次请求现取**（`ctx.get('connection')`），绝不能在被 `apply` 时缓存：宿主的这个服务在浏览器鉴权初始化之后才构造，插件挂载更早，挂载时读到 `undefined` 会被永久固化，闸门会在整个进程生命周期里静默退化成"只认回环"（dshmarket #729 的教训）。同时源码里要保留字面量 `connection.requestRejection(...)` 调用——awesome 市场是**按字面检测**的，绕一层变量名就会被判定"未接入"。
 
 ## 7. 本地开发与发布
 
@@ -156,13 +158,17 @@ cmd /c rmdir "C:\Users\qaq\.dsh\profiles\desktop\node_modules\dsh-file-provenanc
 cd D:\DSHworkregion\.dsh-plugins\file-provenance
 node test/extract.test.mjs     # 15 条
 node test/store.test.mjs       # 2 条
+node test/routes.test.mjs      # 7 条（准入守卫）
 node --check client.js         # 以及 index.js / lib/*.js
 ```
+
+> 注意：不要用 `node ... | Select-Object` 这类管道跑测试——DSH 沙箱下捕获子进程 stdout 会报 `Access to the path '\\.\pipe\LOCAL\...' is denied`，直接跑即可。
 
 ### 打包自查
 
 ```powershell
-npm pack --dry-run            # 期望 14 个文件，不含 test/、*.tgz、缓存
+$env:npm_config_cache = 'D:\DSHworkregion\.npm-cache'   # 否则沙箱会拒写 ~\AppData\Local\npm-cache
+cmd /c "npm pack --dry-run"                            # 期望 14 个文件，不含 test/、*.tgz、缓存
 ```
 
 ### 发版
@@ -183,18 +189,21 @@ git tag vX.Y.Z && git push --tags
 
 1. 单测 + `node --check` 全绿；
 2. `npm pack --dry-run` 文件清单正确；
-3. 装一次（link 或 tarball）后：
-   - `GET /api/dsh-file-provenance/status` 返回 200；
-   - `GET /api/dsh-file-provenance/index?limit=5` 有数据；
-   - `POST /api/dsh-file-provenance/annotate {"path":"...","purpose":"临时"}` 写入后再空串删除；
-   - 面板刷新后能看到文件列表、搜索、备注编辑。
+3. 改过 Host 代码后重载插件（`plugin_manager set_plugin`，entryId 是 **`include:file-provenance`**，先 false 再 true），然后：
+   - `GET /api/dsh-file-provenance/status` 直接 curl 返回 **401**（没带浏览器登录 cookie，说明闸门生效）；
+   - 带伪造头必须被挡：
+     ```powershell
+     Invoke-WebRequest "http://127.0.0.1:7298/api/dsh-file-provenance/status" -Headers @{Host='evil.example.com'} -UseBasicParsing   # 期望 403
+     Invoke-WebRequest "http://127.0.0.1:7298/api/dsh-file-provenance/status" -Headers @{Origin='http://evil.example.com'} -UseBasicParsing  # 期望 403
+     ```
+   - 面板刷新后能看到文件列表、搜索、备注编辑（面板走的是 Desktop 的 `dsh-app://app/` 协议转发，宿主会注入登录 cookie，所以能过闸门）；
 4. 已知限制：**无法用脚本截图验证面板外观**（桌面/浏览器控制权限在插件设置里是关的），面板的视觉只能人工确认。
 
 ## 9. 已知限制与技术债
 
 | # | 事项 | 说明 / 计划 |
 |---|---|---|
-| 1 | **路由未接入宿主准入检查** | awesome 条目因此带一条安全提示。消除有两条路：① 接入 `connection.requestRejection` / `connection.admit`（推荐）；② 把 `engines.dsh` 提到 `>=0.2.3`——但本机 DSH 是 `0.2.1-rc.3`，改了会装不上自己，所以只能选 ① |
+| 1 | ~~**路由未接入宿主准入检查**~~ **已在 1.0.3 修复** | 现在 5 条路由统一走 `connection.requestRejection`，Host/Origin 伪造实测 403；`engines.dsh` 同时收紧到 `>=0.2.1-rc.3`。**遗留动作**：awesome 条目描述里那句"HTTP 路由没有访问检查"（`description.en` 和 `description.zh` 各一句）要发 PR 删掉，两处都得删。检测规则是字面匹配：源码里必须有 `webServer.register` + `connection.requestRejection`（或 `connection.admit` / `connection.fetch.register`），或把 `engines.dsh` 限定 `>=0.2.3`（后者不划算：`@deepseek-ai/dsh` 的 latest 是 0.2.2-rc.5，0.2.3 只有 alpha） |
 | 2 | 没有 `Config` | sweep 节流、条数上限、扫描深度都是常量；要可配置需引入 schema 并测试 |
 | 3 | 没有截图 | 可在仓库放 `screenshots.json` + 图片，市场卡片会有预览（不需要改 PR 条目） |
 | 4 | 只认 4 类写文件动作 | `write`/`edit`/`present`/`bridge_life_artifact`；shell、脚本产出的文件只能进「未归属」 |
@@ -207,6 +216,8 @@ git tag vX.Y.Z && git push --tags
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | 面板列表空 / 一直"正在加载" | 路由没挂载或被拦截 | 浏览器控制台看 fetch；直接请求 `/api/dsh-file-provenance/status` |
+| 路由返回 401 `unauthenticated` | 请求没带浏览器登录 cookie（curl / 脚本直连就会这样），不是 bug | 面板内正常；命令行验证想拿 200 就先从浏览器登录后的页面里 fetch |
+| 路由返回 403 `untrusted` | Host/Origin 不在宿主认可范围，或闸门自己抛异常（fail closed） | 检查请求头；看宿主控制台有没有 `[file-provenance]` 报错 |
 | 面板不出现 | 客户端 bundle 没加载或 id 不匹配 | 确认 `client.js#id` == 包名；刷新页面；看控制台 slot 报错 |
 | 安装/切换报 `EPERM rename` | `node_modules` 里残留 junction | `cmd /c rmdir` 清掉再装 |
 | `npm publish` 报 403 "2FA required" | token 没带 Bypass 2FA | 加 `--otp=` 或换带 bypass 的 granular token |
@@ -216,7 +227,7 @@ git tag vX.Y.Z && git push --tags
 
 ## 11. 建议的后续优先级
 
-1. **接入宿主准入检查**（同时消掉市场提示，见 §9-1）；
+1. ~~接入宿主准入检查~~ 已随 1.0.3 完成；**剩下的收尾**是给 awesome 条目发 PR，删掉 `description.en` / `description.zh` 里那句安全提示（见 §9-1）；
 2. `screenshots.json` + 2~3 张面板截图（提升市场转化）；
 3. 把节流/上限做成 `Config`（改 `cordis.patch.yml` 即可调）；
 4. 备注导出/导入（或随索引一起加一个 `--export` 命令）；

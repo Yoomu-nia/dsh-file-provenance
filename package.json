@@ -1,6 +1,6 @@
 {
   "name": "dsh-file-provenance",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "description": "Show which Session created each workspace file and why: a persistent file-to-session index with per-request purposes, live updates, and a workspace scan for files no Session record mentions.",
   "license": "MIT",
@@ -38,7 +38,7 @@
   ],
   "engines": {
     "node": ">=22.19.0",
-    "dsh": ">=0.2.1-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.1-rc.3 <0.3.0-0"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"

@@ -13,7 +13,7 @@ DSH 常驻插件。侧边栏增加「文件出处」功能：
 
 ## 安装
 
-环境要求：DeepSeek Harness `>= 0.2.1-rc.1`、Node.js `>= 22.19.0`（见 `package.json` 的 `engines`）。插件没有第三方依赖，也不需要构建。
+环境要求：DeepSeek Harness `>= 0.2.1-rc.3`、Node.js `>= 22.19.0`（见 `package.json` 的 `engines`）。插件没有第三方依赖，也不需要构建。
 ### 方式一：npm（推荐）
 
 ```powershell
@@ -48,8 +48,10 @@ dsh --profile desktop --dump-config | Select-String file-provenance
 能查到 `file-provenance` 那一行，说明已进入组合。宿主接口可用（端口以 DSH 实际监听的为准，见界面上的地址）：
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:<端口>/api/dsh-file-provenance/status
+Invoke-WebRequest http://127.0.0.1:<端口>/api/dsh-file-provenance/status -UseBasicParsing
 ```
+
+> 命令行直连会返回 **401**（缺浏览器登录 cookie）——这正说明访问检查在工作；带上 `-Headers @{Host='evil.example.com'}` 则返回 **403**。面板自己有凭据，不受影响。
 
 首次打开面板时会在后台回溯历史会话（面板顶部有进度条），完成后即可搜索全部记录。
 
@@ -72,7 +74,7 @@ dsh plugin --profile desktop remove dsh-file-provenance
   lib/store.js          # 持久化 JSON（防抖 + 原子写 + 容量裁剪）
   lib/scan.js           # 工作区目录扫描（深度 / 数量上限）
   lib/service.js        # 索引维护、聚合、查询
-  lib/routes.js         # 回环限定的只读 JSON 路由
+  lib/routes.js         # JSON 路由 + 宿主准入守卫
   client.js             # 面板 + 侧边栏图标
   locale/{zh,en}.json   # 插件标题 / 描述
   icon.svg              # 图标
@@ -88,7 +90,9 @@ dsh plugin --profile desktop remove dsh-file-provenance
 记录一条 = `{ path, action(write|edit|present|other), tool, purpose, purposeKind, at, seq, turn, insideCwd }`。
 「用途」的优先级：人工标注 > `present` 的交付描述 > 触发该写入的用户请求原文。
 
-## Host 路由（仅本机回环可读）
+## Host 路由（需通过宿主的访问检查）
+
+每个请求先交给宿主的 `connection.requestRejection`：它做 Host/Origin 栅栏（挡 DNS rebinding 与跨站调用）和浏览器登录 cookie 鉴权，结果 401/403 就照此拒绝。只有在宿主没有这个服务（0.2.1-rc.3 之前）时才退回「仅本机回环」判定。
 
 | 方法 | 路径 | 作用 |
 |---|---|---|
@@ -116,7 +120,7 @@ dsh plugin --profile desktop remove dsh-file-provenance
 
 - **完全本地**：插件不发起任何网络请求，不采集遥测。索引写到 `%DSH_HOME%\file-provenance\index.v1.json`，只在本机。
 - 它读取本机会话日志（与 DSH 自己渲染对话用的是同一份数据），因此能看到你在所有会话里写过的文件路径和请求原文——这是功能本身，不是副作用。
-- 面板读数据走一个 HTTP 路由，仅接受回环地址（127.0.0.1 / ::1）的请求；没有额外的请求鉴权，本机其它进程可以读到这份清单。若你的机器上跑着不可信的本地程序，请注意这一点。
+- 面板读数据走 HTTP 路由，但每个请求都要过宿主的访问检查（`connection.requestRejection`：Host/Origin 栅栏 + 浏览器登录 cookie）。伪造 Host/Origin 会得到 403，没有登录凭据（例如用 curl 直连）会得到 401——这是预期行为，面板本身正常工作。
 - 索引里没有文件内容，只有路径、动作、时间、用途文本（用途最多 200 字）。
 
 ## 开发与交接
