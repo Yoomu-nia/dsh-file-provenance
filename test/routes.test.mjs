@@ -94,6 +94,18 @@ test('a Host without the admission API keeps the loopback fence', () => {
   assert.equal(JSON.parse(remote.body).error, 'forbidden')
 })
 
+test('a Host that admits routes itself is trusted, remote or not', () => {
+  // DSH 0.2.2-rc.2+ removed requestRejection and checks `auth` before the
+  // handler runs; a second loopback fence would refuse an admitted remote peer.
+  const routes = createRoutes(service, () => ({ admit: () => ({ peer: {} }) }))
+  const record = call(routeOf(routes, 'status'), requestOf({ remoteAddress: '192.168.1.9' }))
+  assert.equal(record.status, 200)
+})
+
+test('every route declares the host-required admission policy', () => {
+  for (const route of createRoutes(service)) assert.equal(route.auth, 'required')
+})
+
 test('an unavailable connection service is read per request, never cached', () => {
   let host
   const routes = createRoutes(service, () => host)

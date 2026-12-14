@@ -13,7 +13,7 @@ DSH 常驻插件。侧边栏增加「文件出处」功能：
 
 ## 安装
 
-环境要求：DeepSeek Harness `>= 0.2.1-rc.3`、Node.js `>= 22.19.0`（见 `package.json` 的 `engines`）。插件没有第三方依赖，也不需要构建。
+环境要求：DeepSeek Harness `>= 0.2.1-rc.3` 且 `< 0.4.0-0`（含 0.2.x 与 0.3.x）、Node.js `>= 22.19.0`（见 `package.json` 的 `engines`）。插件没有第三方依赖，也不需要构建。
 ### 方式一：npm（推荐）
 
 ```powershell
@@ -51,7 +51,7 @@ dsh --profile desktop --dump-config | Select-String file-provenance
 Invoke-WebRequest http://127.0.0.1:<端口>/api/dsh-file-provenance/status -UseBasicParsing
 ```
 
-> 命令行直连会返回 **401**（缺浏览器登录 cookie）——这正说明访问检查在工作；带上 `-Headers @{Host='evil.example.com'}` 则返回 **403**。面板自己有凭据，不受影响。
+> 命令行直连会返回 **401**（缺浏览器登录凭据）——这正说明访问检查在工作；带上 `-Headers @{Host='evil.example.com'}` 则返回 **403**。面板自己有凭据，不受影响。
 
 首次打开面板时会在后台回溯历史会话（面板顶部有进度条），完成后即可搜索全部记录。
 
@@ -92,7 +92,7 @@ dsh plugin --profile desktop remove dsh-file-provenance
 
 ## Host 路由（需通过宿主的访问检查）
 
-每个请求先交给宿主的 `connection.requestRejection`：它做 Host/Origin 栅栏（挡 DNS rebinding 与跨站调用）和浏览器登录 cookie 鉴权，结果 401/403 就照此拒绝。只有在宿主没有这个服务（0.2.1-rc.3 之前）时才退回「仅本机回环」判定。
+每个请求都要通过宿主的访问检查。**DSH 0.2.2-rc.2 起（含 0.3）**由 `webServer` 在处理函数之前完成：路由声明 `auth: 'required'`，Host/Origin 栅栏与浏览器登录凭据交给宿主的认证插件，未通过时直接返回 401/403。**DSH 0.2.1-rc.3 – 0.2.2-rc.1** 由插件调用 `connection.requestRejection` 完成同样的检查；只有在没有 connection 服务的宿主（例如单测）才退回「仅本机回环」判定。
 
 | 方法 | 路径 | 作用 |
 |---|---|---|
@@ -120,7 +120,7 @@ dsh plugin --profile desktop remove dsh-file-provenance
 
 - **完全本地**：插件不发起任何网络请求，不采集遥测。索引写到 `%DSH_HOME%\file-provenance\index.v1.json`，只在本机。
 - 它读取本机会话日志（与 DSH 自己渲染对话用的是同一份数据），因此能看到你在所有会话里写过的文件路径和请求原文——这是功能本身，不是副作用。
-- 面板读数据走 HTTP 路由，但每个请求都要过宿主的访问检查（`connection.requestRejection`：Host/Origin 栅栏 + 浏览器登录 cookie）。伪造 Host/Origin 会得到 403，没有登录凭据（例如用 curl 直连）会得到 401——这是预期行为，面板本身正常工作。
+- 面板读数据走 HTTP 路由，但每个请求都要过宿主的访问检查（DSH 0.3 由 WebServer 按 `auth: 'required'` 准入；旧版由插件调用 `connection.requestRejection`）。伪造 Host/Origin 会得到 403，没有登录凭据（例如用 curl 直连）会得到 401——这是预期行为，面板本身正常工作。
 - 索引里没有文件内容，只有路径、动作、时间、用途文本（用途最多 200 字）。
 
 ## 开发与交接

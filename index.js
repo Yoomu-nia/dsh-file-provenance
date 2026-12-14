@@ -97,11 +97,12 @@ export function apply(ctx) {
     }
   })
 
-  // `connection` is resolved per request, not here: the Host constructs it
-  // behind its asynchronous browser-auth setup, so this activation runs first and
-  // a mount-time read would freeze `undefined` — silently degrading every route
-  // to the loopback fence for the life of the process. It is also deliberately
-  // not a hard `inject`, so a Host without the admission API still activates.
+  // DSH 0.3 admits routes in WebServer itself (`auth` defaults to `required`);
+  // the connection service only remains a fallback for DSH 0.2.1-rc.3–0.2.2-rc.1,
+  // where `requestRejection` did that job. It is read per request, never here:
+  // the Host constructs it behind its asynchronous browser-auth setup, so a
+  // mount-time read would freeze `undefined` for the life of the process. It is
+  // deliberately not a hard `inject`, so a Host without it still activates.
   const routes = createRoutes(service, () => ctx.get('connection'))
   for (const route of routes) {
     ctx.effect(() => ctx.webServer.register(route), `file-provenance: route ${route.path}`)
